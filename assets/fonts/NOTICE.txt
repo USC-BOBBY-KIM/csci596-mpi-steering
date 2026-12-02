@@ -1,6 +1,0 @@
-Latin Modern Sans, version 2.005
-Copyright 2003–2021 Bogusław Jackowski and Janusz M. Nowacki
-on behalf of the TeX Users Groups. Based on Computer Modern by Donald E. Knuth.
-The OpenType font files are distributed in their original form.
-License: GUST Font License, included in GUST-FONT-LICENSE.TXT.
-Complete original family and source: https://ctan.org/pkg/lm

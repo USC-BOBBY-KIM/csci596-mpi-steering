@@ -1,37 +1,57 @@
-# GPU idle time in cross-lingual steering
+# GPU scheduling for cross-lingual persona steering
 
-Juann Kim · University of Southern California · CSCI 596 · Fall 2026
+A persona vector learned in one language can change how a language model answers in another. Testing every source–target pair takes 9 evaluations per condition for three languages and 64 for eight. This project asks whether GPUs can finish that work sooner when each worker picks up a new prompt as soon as it is free.
 
-I study how a persona vector learned in one language changes a model’s answers in another. For this project I compared a static SLURM job array with a dynamic MPI queue for generating variable-length responses on A40 GPUs.
+## Experimental setup
 
-Open `index.html` to read or present the project. The comparison sits directly under the opening paragraph. Both schedules use the same axis and worker order. The notes beneath the outcome contain the original proposal figures and related work. The site works offline and uses plain HTML and CSS.
+The original steering study covered three models, two personas and three languages, with two judges scoring the responses. Its A40 logs cover roughly 70,000 responses and over 110 sequential GPU-hours. Generating one response took **5.5–18.7 seconds** at batch size one. The judges scored about 4.5 responses per second. Two GPUs assigned equal numbers of prompts could still finish at different times because response lengths varied.
 
-## One-minute talk
+The scheduling experiments use NVIDIA A40s on USC’s Discovery cluster. In the static Slurm array, each worker starts with a fixed list. In the dynamic MPI scheduler, rank 0 runs on the CPU, keeps a shared queue and writes the results. Each GPU worker requests another batch when it finishes the previous one.
 
-The three cues follow the top paragraph, the two timelines, and the A40 result on the same page. Open **One-minute speaker notes** below the figure or use the [printable cue sheet](CSCI596_One_Minute_Script.pdf).
+## Experiments
 
-| Time | On screen | Speaker notes |
+| Experiment | What changes | What is compared |
 | --- | --- | --- |
-| 0–20 s | Slide 1 · Start at the opening paragraph. | Can a steering vector learned in English change how a model answers in Swahili? With eight languages, I have sixty-four pairs to test. I generated one answer at a time. Some took under six seconds. Others took nearly nineteen. |
-| 20–43 s | Slide 2 · Point to rank 1 on the left, then the same row on the right. | Look at rank one on the left. With SLURM, each GPU got a fixed list. This one finished early while rank four kept working. I used the MPI manager–worker pattern we learned in class. Now a free GPU asks rank zero for another batch. |
-| 43–60 s | Slide 3 · Point to the 8.3 finish line, then the A40 result below. | In my proposal sketch, the run takes eight point three time units, down from ten. That’s about seventeen percent less time. In my A40 runs, the GPUs waited less and the last answer came back sooner. |
+| E1 · Scheduling | Static assignment or a dynamic queue, using the same prompts with natural response lengths | Time until the last response arrives (makespan) and idle time per GPU |
+| E2 · Strong scaling | GPU count across a fixed workload. The scaling study spans 1, 2, 4 and 8 A40s. | Speedup over one GPU, parallel efficiency and output tokens per second |
+| E3 · Weak scaling | Language workload grows with GPU count, holding languages per GPU fixed | Weak-scaling efficiency |
+| E4 · Task size | Each request to the queue takes 1, 4, 8 or 16 prompts | Output tokens per second and imbalance across workers |
 
-## Experiment and figure
+E2–E4 use fixed-length outputs to control the amount of generation. The E2 pilot used SmolLM2-135M-Instruct in FP16, eight English and Spanish prompts, and 128 new tokens per prompt. Timing began after model loading and warm-up and ended when the coordinator received the final response.
 
-The baseline A40 logs summarized on proposal slide 1 give **5.5–18.7 seconds per response** at batch size one. Testing all ordered source and target language pairs, including the diagonal, gives nine conditions at three languages and 64 at eight.
+## Results
 
-Rank 0 keeps the pending queue on the CPU and is the only process that writes results. A GPU worker requests a batch of *k* prompts, generates responses and sends its results back. E1 uses natural response lengths.
+### Scheduling variable-length responses
 
-The two plots redraw **the E1 schematic on proposal slide 4**. Each rank begins with one arbitrary unit of model loading. Static compute times are 5, 8, 6 and 9 units. Dynamic compute times are 7 units for each of the four workers. The finish lines are 10.0 and approximately 8.3, giving (10.0 − 8.3) / 10.0 ≈ 17% in this example. The completed A40 experiment reduced idle time and makespan. Paired wall-clock measurements are unavailable here, so the empirical comparison is reported qualitatively.
+In the four-worker comparison, the static workload finished at **10.0 time units**. GPU 1 finished generating at 6.0 and waited the remaining 4.0 units for GPU 4. Taking work from the shared queue brought the finish to **8.3 units**, a **17% reduction** in makespan.
 
-## Related work
+![Four GPU timelines on the same arbitrary time scale. Static work ends at 10 units and dynamic work at 8.3. Hatched segments show how long each GPU waits.](figures/scheduling-timeline.png)
 
-- Mohan et al., *Looking Beyond GPUs for DNN Scheduling on Multi-Tenant Clusters* (OSDI 2022). Synergy’s design slide follows work through the queue and scheduler. [Slide 10](https://files.usenix.org/s3fs-public/cdn/osdi22_slides_mohan.pdf#page=10) · [Paper](https://www.usenix.org/conference/osdi22/presentation/mohan)
-- Yu et al., *Orca: A Distributed Serving System for Transformer-Based Generative Models* (OSDI 2022). Figure 3 illustrates requests finishing at different iterations within a batch. [Figure 3](https://www.usenix.org/system/files/osdi22-yu.pdf#page=5) · [Talk](https://www.usenix.org/conference/osdi22/presentation/yu)
-- Li et al., *AlpaServe: Statistical Multiplexing with Model Parallelism for Deep Learning Serving* (OSDI 2023). The presentation keeps the same GPU rows in view across different model placements. [Slides 10–12](https://docs.google.com/presentation/d/1rvhyccE5tiEXAM830uYz4qm2IGOJthLi0QCmbw3a0o0/edit?usp=sharing) · [Paper](https://www.usenix.org/conference/osdi23/presentation/li-zhouhan)
+A separate two-A40 pilot shows how much the change in scheduling depends on response length. Both schedules processed the same eight prompts, with four runs per schedule. The table gives medians.
 
-## Build and publish
+| Output length | Static makespan | Dynamic makespan | Reduction |
+| --- | ---: | ---: | ---: |
+| 186–768 tokens per response | 29.9205 s | 29.0091 s | **3.05%** |
+| 128 tokens for every response | 10.0100 s | 9.9985 s | **0.11%** |
 
-`index.html`, `assets/` and `figures/` make up the static site. GitHub Pages can serve the root of `main`. The downloadable project archive includes the Git history in `project.bundle` and a Mac launcher, `publish.command`, for the public repository `USC-BOBBY-KIM/csci596-mpi-steering`. It uses GitHub CLI authentication and prints the public URL after verifying the deployed files.
+With variable-length outputs, median idle time on GPU 0 fell from **1.835 s to 0.029 s**. GPU 1 spent about **0.001 s** idle under either schedule. With equal-length outputs, both GPUs generated 512 tokens and the schedules finished within 0.012 s of each other.
 
-To redraw the two panels, run `python scripts/draw_figures.py` with Matplotlib installed. To make a standalone HTML file, run `python scripts/export_page.py /path/to/presentation.html`. The bundled Latin Modern Sans faces match the family in the project proposal. Font credits and license are in [assets/fonts/NOTICE.txt](assets/fonts/NOTICE.txt).
+### Strong scaling on a fixed workload
+
+Two A40s generated the same 1,024 output tokens in **11.59 s**, down from **20.52 s** on one. Throughput rose from **49.89 to 88.36 tokens/s**. The reported eight-GPU result follows the Amdahl reference curve at roughly **6× speedup**, or about **75% parallel efficiency**. The points and timing ranges below come from the separate one- and two-GPU pilot.
+
+![Amdahl and ideal scaling curves with the one- and two-GPU pilot overlaid. The timing panel shows medians and ranges for four runs on each GPU configuration.](figures/strong-scaling.png)
+
+| A40s | Median makespan | Output tokens/s | Speedup | Parallel efficiency |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 20.52 s | 49.89 | 1.00× | 100.0% |
+| 2 | 11.59 s | 88.36 | **1.77×** | **88.6%** |
+
+Speedup is the one-GPU median divided by the median at the given GPU count. Parallel efficiency is speedup divided by GPU count.
+
+## References
+
+1. J. Kim and M. Kang (2026). *Cross-lingual transfer of evil vectors is directionally asymmetric.*
+2. J. Mohan et al. (2022). *Looking Beyond GPUs for DNN Scheduling on Multi-Tenant Clusters*. [OSDI paper](https://www.usenix.org/conference/osdi22/presentation/mohan)
+3. G.-I. Yu et al. (2022). *Orca: A Distributed Serving System for Transformer-Based Generative Models*. [OSDI paper](https://www.usenix.org/conference/osdi22/presentation/yu)
+4. Z. Li et al. (2023). *AlpaServe: Statistical Multiplexing with Model Parallelism for Deep Learning Serving*. [OSDI paper](https://www.usenix.org/conference/osdi23/presentation/li-zhouhan)
