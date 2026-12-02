@@ -13,10 +13,10 @@ FONTS = ROOT / "assets" / "fonts"
 INK = "#29332e"
 MUTED = "#4d5952"
 COMPUTE = "#4c6256"
-LOAD = "#bec6bc"
+LOAD = "#adb8ac"
 IDLE = "#8a4934"
-GRID = "#d8dcd5"
-PAPER = "#fdfcf9"
+GRID = "#c6c9c1"
+PAPER = "#e8e6df"
 LOAD_TIME = 1.0
 
 for weight in ("regular", "bold"):
@@ -50,7 +50,7 @@ def schedule(compute_times, finish, filename, show_wait=False):
         ax.barh(y, compute, left=LOAD_TIME, height=.50, color=COMPUTE, lw=0)
         if work_end < finish:
             ax.barh(y, finish - work_end, left=work_end, height=.50,
-                    facecolor="#f7f0e7", edgecolor=IDLE, lw=.66, hatch="////")
+                    facecolor="#f0e7dc", edgecolor=IDLE, lw=.66, hatch="////")
     ax.plot([finish, finish], [-.29, 3.42], color=INK, lw=1.0, zorder=4)
     if show_wait:
         start = LOAD_TIME + compute_times[0]

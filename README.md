@@ -8,11 +8,13 @@ Open `index.html` to read or present the project. The comparison sits directly u
 
 ## One-minute talk
 
-| Time | Point to | Speaker notes |
+The three cues follow the top paragraph, the two timelines, and the A40 result on the same page. Open **One-minute speaker notes** below the figure or use the [printable cue sheet](CSCI596_One_Minute_Script.pdf).
+
+| Time | On screen | Speaker notes |
 | --- | --- | --- |
-| 0–18 s | Opening paragraph | I use persona vectors to study how behavior transfers between languages. English-to-Swahili steering was stronger than the reverse, so I test both directions. Eight languages give me 64 pairs. My original code generated one response at a time, taking 5.5 to 18.7 seconds on an A40. |
-| 18–42 s | Rank 1 in both plots | I first split prompts into fixed SLURM jobs. Look at rank one on the left. It runs out of prompts while rank four is still generating. I applied the MPI manager–worker pattern from class. Each GPU that finishes a batch asks rank zero for more work. |
-| 42–60 s | Finish line on the right, then the sentence below | In the proposal example, the finish moves from ten to 8.3 units, about 17 percent less time. In my A40 runs, the workers spent less time idle and the last response arrived sooner. |
+| 0–20 s | Slide 1 · Start at the opening paragraph. | Can a steering vector learned in English change how a model answers in Swahili? With eight languages, I have sixty-four pairs to test. I generated one answer at a time. Some took under six seconds. Others took nearly nineteen. |
+| 20–43 s | Slide 2 · Point to rank 1 on the left, then the same row on the right. | Look at rank one on the left. With SLURM, each GPU got a fixed list. This one finished early while rank four kept working. I used the MPI manager–worker pattern we learned in class. Now a free GPU asks rank zero for another batch. |
+| 43–60 s | Slide 3 · Point to the 8.3 finish line, then the A40 result below. | In my proposal sketch, the run takes eight point three time units, down from ten. That’s about seventeen percent less time. In my A40 runs, the GPUs waited less and the last answer came back sooner. |
 
 ## Experiment and figure
 

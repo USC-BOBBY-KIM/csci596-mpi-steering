@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#fdfcf9">
+  <meta name="theme-color" content="#e8e6df">
   <meta name="description" content="Juann Kim’s CSCI 596 project on how a shared MPI queue changes GPU idle time in cross-lingual steering experiments.">
   <title>GPU idle time in cross-lingual steering · Juann Kim</title>
   <link rel="stylesheet" href="assets/site.css">
@@ -42,6 +42,26 @@
       <p class="outcome" id="result"><strong>In my A40 runs,</strong> workers spent less time idle and the last response arrived sooner with MPI.</p>
     </div>
     <div class="appendix">
+      <details id="speaker-script">
+        <summary>One-minute speaker notes</summary>
+        <div class="notes talk-script">
+          <section aria-labelledby="script-1">
+            <h2 id="script-1">Slide 1 · The steering experiment</h2>
+            <p class="cue"><b>0–20 s</b> · Start at the opening paragraph.</p>
+            <p class="speech">Can a steering vector learned in English change how a model answers in Swahili? With eight languages, I have sixty-four pairs to test. I generated one answer at a time. Some took under six seconds. Others took nearly nineteen.</p>
+          </section>
+          <section aria-labelledby="script-2">
+            <h2 id="script-2">Slide 2 · From fixed lists to MPI</h2>
+            <p class="cue"><b>20–43 s</b> · Point to rank 1 on the left, then the same row on the right.</p>
+            <p class="speech">Look at rank one on the left. With SLURM, each GPU got a fixed list. This one finished early while rank four kept working. I used the MPI manager–worker pattern we learned in class. Now a free GPU asks rank zero for another batch.</p>
+          </section>
+          <section aria-labelledby="script-3">
+            <h2 id="script-3">Slide 3 · The last answer</h2>
+            <p class="cue"><b>43–60 s</b> · Point to the 8.3 finish line, then the A40 result below.</p>
+            <p class="speech">In my proposal sketch, the run takes eight point three time units, down from ten. That’s about seventeen percent less time. In my A40 runs, the GPUs waited less and the last answer came back sooner.</p>
+          </section>
+        </div>
+      </details>
       <details id="measurement-notes">
         <summary>Experiment notes and references</summary>
         <div class="notes">

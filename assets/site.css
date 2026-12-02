@@ -14,7 +14,7 @@
 }
 :root {
   color-scheme: light;
-  --paper: #fdfcf9;
+  --paper: #e8e6df;
   --ink: #27312b;
   --muted: #4d5952;
   --accent: #83432e;
@@ -48,9 +48,9 @@ a:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outli
 .legend { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .95rem; color: var(--muted); font-size: 14px; }
 .legend span { display: inline-flex; align-items: center; gap: .3rem; }
 .legend i { width: 16px; height: 9px; display: inline-block; }
-.legend .load { background: #bec6bc; }
+.legend .load { background: #adb8ac; }
 .legend .work { background: #4c6256; }
-.legend .wait { border: 1px solid #8a4934; background: repeating-linear-gradient(135deg, #f7f0e7 0, #f7f0e7 3px, #8a4934 3px, #8a4934 4px); }
+.legend .wait { border: 1px solid #8a4934; background: repeating-linear-gradient(135deg, #f0e7dc 0, #f0e7dc 3px, #8a4934 3px, #8a4934 4px); }
 .plots { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: clamp(25px, 4.1vw, 58px); margin-top: 1.15rem; }
 .plots h2 { font-size: 23px; font-weight: 700; line-height: 1.15; }
 img { display: block; max-width: 100%; height: auto; }
@@ -70,6 +70,10 @@ summary::before {
 details[open] > summary::before { transform: translateY(-.2em) rotate(135deg); }
 summary:hover { text-decoration: underline; text-underline-offset: .14em; }
 .notes { max-width: 72ch; padding: .3rem 0 1rem; font-size: 17px; line-height: 1.48; }
+.appendix > details + details { margin-top: .35rem; }
+.talk-script .cue { color: var(--muted); font-size: 15px; margin: 0 0 .4rem; }
+.talk-script .speech { font-size: 19px; line-height: 1.43; }
+.original img, .protocol img { mix-blend-mode: multiply; }
 .notes h2 { font-size: 22px; line-height: 1.22; margin: 1.2rem 0 .35rem; }
 .original { margin: .5rem 0; }
 .original img, .protocol { max-width: 400px; width: 100%; margin-top: .6rem; }
@@ -102,12 +106,13 @@ summary:hover { text-decoration: underline; text-underline-offset: .14em; }
 }
 @media print {
   @page { margin: 14mm; }
-  :root { color: #141712; background: white; }
+  :root { color: #141712; background: var(--paper); }
   body { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .paper { padding: 0; max-width: none; }
   article { padding: 0; }
   .plots { display: grid; grid-template-columns: 1fr 1fr; max-width: none; gap: 1.2rem; }
   .comparison { break-inside: avoid; }
-  .appendix:has(details:not([open]):first-child) { border: 0; }
+  .appendix:not(:has(> details[open])) { border: 0; }
+  .talk-script section { break-inside: avoid; }
   details:not([open]) { display: none; }
 }
