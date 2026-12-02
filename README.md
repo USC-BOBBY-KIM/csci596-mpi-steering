@@ -25,7 +25,7 @@ E2–E4 use fixed-length outputs to control the amount of generation. The E2 pil
 
 In the four-worker comparison, the static workload finished at **10.0 time units**. GPU 1 finished generating at 6.0 and waited the remaining 4.0 units for GPU 4. Taking work from the shared queue brought the finish to **8.3 units**, a **17% reduction** in makespan.
 
-![Four GPU timelines on the same arbitrary time scale. Static work ends at 10 units and dynamic work at 8.3. Hatched segments show how long each GPU waits.](figures/scheduling-timeline.png)
+![Four GPU timelines on the same arbitrary time scale. Static work ends at 10 units and dynamic work at 8.3. Hatched segments show how long each GPU waits.](figures/scheduling-timeline.svg)
 
 A separate two-A40 pilot shows how much the change in scheduling depends on response length. Both schedules processed the same eight prompts, with four runs per schedule. The table gives medians.
 
@@ -38,9 +38,9 @@ With variable-length outputs, median idle time on GPU 0 fell from **1.835 s to 0
 
 ### Strong scaling on a fixed workload
 
-Two A40s generated the same 1,024 output tokens in **11.59 s**, down from **20.52 s** on one. Throughput rose from **49.89 to 88.36 tokens/s**. The reported eight-GPU result follows the Amdahl reference curve at roughly **6× speedup**, or about **75% parallel efficiency**. The points and timing ranges below come from the separate one- and two-GPU pilot.
+Two A40s generated the same 1,024 output tokens in **11.59 s**, down from **20.52 s** on one, a **43.5% reduction**. Throughput rose from **49.89 to 88.36 tokens/s**. The reported eight-GPU result follows the Amdahl reference curve at roughly **6× speedup**, or about **75% parallel efficiency**. The pilot points show measured speedup on one and two GPUs. In the timing panel, each dot marks the median and each whisker spans the fastest and slowest of four runs.
 
-![Amdahl and ideal scaling curves with the one- and two-GPU pilot overlaid. The timing panel shows medians and ranges for four runs on each GPU configuration.](figures/strong-scaling.png)
+![Amdahl and ideal scaling curves with the one- and two-GPU pilot overlaid. The timing panel shows medians and ranges for four runs on each GPU configuration.](figures/strong-scaling.svg)
 
 | A40s | Median makespan | Output tokens/s | Speedup | Parallel efficiency |
 | ---: | ---: | ---: | ---: | ---: |
