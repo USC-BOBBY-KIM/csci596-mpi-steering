@@ -1,29 +1,38 @@
-# Keeping GPUs busy between prompts
+# GPU scheduling for cross-lingual steering
 
-Juann Kim · University of Southern California · CSCI 596
+Juann Kim · University of Southern California · CSCI 596 · Fall 2026
 
-I study whether a change to an LLM’s behavior transfers from one language to another. This project compares a static SLURM job array with a pull-based MPI scheduler for variable-length generation on A40 GPUs.
+I study whether a persona direction extracted in one language also changes a model’s answers in another. For this project I compared a static SLURM job array with an MPI manager–worker queue on A40 GPUs. The page follows one workload, one batch, and one scheduling comparison.
 
-On GitHub Pages, open [the presentation](https://usc-bobby-kim.github.io/csci596-mpi-steering/) and select **Present** for the three-screen walkthrough. For an offline copy, open `index.html` directly. Use the arrow keys or the on-screen controls to advance and **Esc** to return to the page. The site also works as a single scrolling page with JavaScript disabled.
+Open `index.html` in a browser. The talk starts on the first of three screens. The arrow keys and arrow buttons change slides. **Read all** or **Esc** opens the scrolling version. **Figure notes & references** opens the original proposal figure and related research. The page also works offline and without JavaScript.
 
-## One-minute walkthrough
+## One-minute talk
 
 | Time | Screen | Speaker notes |
 | --- | --- | --- |
-| 0–15 s | Research | I study whether steering a model’s behavior in English carries over to a language like Swahili. With eight languages there are 64 directions to test. My original pipeline generated one prompt at a time, and responses took 5.5 to 18.7 seconds each. |
-| 15–40 s | Scheduling | With a static split, some GPUs finished their prompts while others were still generating. The hatching shows that wait. I applied the MPI master–worker pattern we learned in class. Rank zero holds a queue, and when a GPU finishes a batch, it immediately asks for the next one. |
-| 40–60 s | Result | In my A40 runs, this reduced waiting and the workload finished sooner. In the proposal illustration, the finish line moves from 10 to 8.3 normalized units, about 17 percent less elapsed time. |
+| 0–20 s | Workload | I study whether a persona vector learned in English also steers a model’s answers in Swahili. Reversing the languages is a separate test. With eight languages I have 64 pairs. My original pipeline generated one response at a time, taking 5.5 to 18.7 seconds on an A40. |
+| 20–40 s | Scheduling | My SLURM job array split prompts in advance. A GPU that drew short answers could finish early and sit idle. I applied the MPI manager–worker pattern from class. When a GPU finishes, it asks rank zero for another batch. |
+| 40–60 s | Result | In my A40 experiment this cut waiting and the workload finished sooner. In the proposal illustration, follow the first row. Its long idle interval nearly disappears. The finish moves from 10 to 8.3 arbitrary units, about 17 percent shorter in this example. |
 
-## Reading the numbers
+## Reading the figures
 
-| Item | Source | Meaning |
-| --- | --- | --- |
-| 5.5–18.7 s | Original A40 SLURM logs, summarized on proposal slide 1 | Time to generate one response at batch size one |
-| Less waiting and a shorter run | Completed A40 experiment, reported by the project author | Direction of the static versus dynamic scheduling effect |
-| 10.0 → 8.3 units, approximately 17% shorter | E1 schematic on proposal slide 4, reproduced under the page’s figure notes | Illustrated makespan reduction, calculated as (10.0 − 8.3) / 10.0 |
+| Figure | Basis |
+| --- | --- |
+| 1 · Language pairs | The workload has one cell per ordered source/target pair, including the diagonal. Three languages give nine pairs. Eight give 64. The grid shows experimental design. |
+| 2 · One batch | Rank 0 owns the queue and writes results. A GPU worker requests work, receives a batch of *k* prompts, generates the responses and returns the results. |
+| 3 · GPU timelines | E1 on proposal slide 4 is a schematic, reproduced in the page’s figure notes. Both schedules have 28 compute units. The finish lines are at about 10.0 and 8.3. The illustrated makespan reduction is (10.0 − 8.3) / 10.0 ≈ 17%. |
+| Measured and reported | Proposal slide 1 reports 5.5–18.7 seconds **per response** with batch size one. The completed A40 scheduling comparison is reported qualitatively because paired elapsed times are unavailable here. |
 
-The fixed and dynamic timelines share an axis. Each row has one unit of model loading. The static compute segments span 5, 8, 6 and 9 units. The dynamic segments span 7 units each.
+## Related work and presentation sources
 
-## Running the site
+- **Synergy** — Mohan et al., *Looking Beyond GPUs for DNN Scheduling on Multi-Tenant Clusters* (OSDI 2022). Slide 10 places the queue and work handoff in one diagram. Figure 2 follows a batch between this project’s rank 0 and one GPU. [Talk slides, p. 10](https://files.usenix.org/s3fs-public/cdn/osdi22_slides_mohan.pdf#page=10) · [Paper](https://www.usenix.org/conference/osdi22/presentation/mohan)
+- **Orca** — Yu et al., *Orca: A Distributed Serving System for Transformer-Based Generative Models* (OSDI 2022). Figure 3 shows the effect of unequal request lengths inside a batch. This project assigns whole prompt batches across GPUs. [Paper, Fig. 3](https://www.usenix.org/system/files/osdi22-yu.pdf#page=5) · [USENIX talk](https://www.usenix.org/conference/osdi22/presentation/yu)
+- **AlpaServe** — Li et al., *AlpaServe: Statistical Multiplexing with Model Parallelism for Deep Learning Serving* (OSDI 2023). Slides 10–12 preserve GPU row identities across scheduling illustrations. Figure 3 uses fixed worker rows and a common time axis. [Talk slides, pp. 10–12](https://docs.google.com/presentation/d/1rvhyccE5tiEXAM830uYz4qm2IGOJthLi0QCmbw3a0o0/edit?usp=sharing) · [Paper](https://www.usenix.org/conference/osdi23/presentation/li-zhouhan)
 
-Open `index.html` in a browser. The page, styles, presentation controls and source figure are included in that file. For GitHub Pages, publish the root of the `main` branch.
+## Files and publication
+
+`index.html`, `assets/`, and `figures/` are the complete static site. GitHub Pages can serve these files from the root of `main`. The archive includes this repository’s Git bundle and a `publish.command` launcher for the authorized public repository `USC-BOBBY-KIM/csci596-mpi-steering`. The launcher uses GitHub CLI authentication and prints the public URL after verifying the deployed files.
+
+To regenerate the three diagrams, install Matplotlib and run `python scripts/draw_figures.py`. To export a self-contained presentation, run `python scripts/export_page.py /path/to/presentation.html`.
+
+The presentation bundles STIX General for consistent offline typography. Its license is in [assets/LICENSE-STIX.txt](assets/LICENSE-STIX.txt).
