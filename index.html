@@ -3,115 +3,72 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#fcfbf7">
-  <meta name="description" content="A one-minute research presentation by Juann Kim on reducing GPU idle time in cross-lingual LLM steering experiments.">
-  <title>GPU scheduling for cross-lingual steering · Juann Kim</title>
+  <meta name="theme-color" content="#fdfcf9">
+  <meta name="description" content="Juann Kim’s CSCI 596 project on how a shared MPI queue changes GPU idle time in cross-lingual steering experiments.">
+  <title>GPU idle time in cross-lingual steering · Juann Kim</title>
   <link rel="stylesheet" href="assets/site.css">
-  <script src="assets/present.js" defer></script>
 </head>
 <body>
-  <a class="skip" href="#main">Skip to the presentation</a>
-  <div class="page">
-    <header class="masthead">
-      <div class="course"><strong>CSCI 596</strong><span>University of Southern California</span></div>
-      <nav aria-label="Page options">
-        <a href="#measurement-notes" id="references-link">Figure notes &amp; references</a>
-        <button id="mode" type="button" hidden>Read all</button>
-      </nav>
+<main class="paper" id="main">
+  <article aria-labelledby="project-title">
+    <header id="study">
+      <h1 id="project-title">GPU idle time in <span class="term">cross-lingual</span> steering</h1>
+      <p class="byline"><a href="https://github.com/USC-BOBBY-KIM">Juann Kim</a><span>University of Southern California</span><span>CSCI 596, Fall 2026</span></p>
     </header>
-    <main id="main" tabindex="-1">
-      <section class="scene" id="study" aria-labelledby="project-title">
-        <div class="scene-body spread">
-          <div class="copy">
-            <p class="section-name">The research workload</p>
-            <h1 id="project-title" tabindex="-1">GPU scheduling for <span class="term">cross-lingual</span> steering</h1>
-            <p class="byline">Juann Kim</p>
-            <p class="body-text">A persona vector changes how a language model answers. I test whether one learned in English also steers answers in Swahili. Swapping the languages gives me a different test.</p>
-            <p class="body-text">My original pipeline generated one response at a time. On an A40 GPU, a response took <strong>5.5–18.7 seconds.</strong></p>
-          </div>
-          <figure class="plate">
-            <img src="figures/language-pairs.png" width="1180" height="608" alt="A three-by-three grid contains 9 source and target pairs. An eight-by-eight grid contains those 9 pairs and 55 additional pairs.">
-            <figcaption><span class="fig-label">Fig. 1</span><span>Each cell is a source–target condition. Eight languages give 64 ordered pairs, including same-language controls.</span></figcaption>
-          </figure>
-        </div>
-      </section>
-      <section class="scene" id="scheduling" aria-labelledby="scheduling-title">
-        <div class="scene-body spread">
-          <div class="copy">
-            <p class="section-name">The scheduling change</p>
-            <h2 id="scheduling-title" tabindex="-1">Give the next batch to the first free GPU</h2>
-            <p class="body-text">My SLURM job array assigned each GPU a fixed list. A worker could finish its list and sit idle while another was still generating long answers.</p>
-            <p class="body-text">I used the <strong>MPI manager–worker pattern</strong> from class. Rank 0 keeps a shared queue. Each time a GPU finishes, it can request another batch.</p>
-          </div>
-          <figure class="plate">
-            <img src="figures/mpi-exchange.png" width="1180" height="624" alt="A GPU worker asks CPU rank 0 for work. Rank 0 sends k prompts, the GPU generates responses, and rank 0 receives and writes the results.">
-            <figcaption><span class="fig-label">Fig. 2</span><span>One worker’s exchange with rank 0, read from top to bottom. Other GPUs can request work independently.</span></figcaption>
-          </figure>
-        </div>
-      </section>
-      <section class="scene" id="result" aria-labelledby="result-title">
-        <div class="scene-body result-body">
-          <div class="result-heading">
-            <p class="section-name">The scheduling result</p>
-            <h2 id="result-title" tabindex="-1">Less time waiting for the last GPU</h2>
-          </div>
-          <div class="result-spread">
-            <figure class="plate timing-plate">
-              <div class="legend" aria-label="Timeline legend"><span><i class="load"></i>Model load</span><span><i class="compute"></i>Compute</span><span><i class="idle"></i>Idle</span></div>
-              <picture>
-                <source media="(max-width: 500px)" srcset="figures/schedule-trace-small.png" width="869" height="656">
-                <img src="figures/schedule-trace.png" width="1450" height="656" alt="Four ranks on one time axis. Under static assignment, rank 1 computes until time 6 and waits until time 10. With dynamic assignment the four ranks finish at 8.3. These are schematic, arbitrary time units.">
-              </picture>
-              <figcaption><span class="fig-label">Fig. 3</span><span>Proposal E1 schematic. Rank 1 waits from 6 to 10 under static assignment. Hatching marks idle time.</span></figcaption>
-            </figure>
-            <div class="result-copy">
-              <h3>In the A40 run</h3>
-              <p>Workers spent less time idle, and the full set of variable-length prompts finished sooner.</p>
-              <h3>In the proposal figure</h3>
-              <p>The finish moves from <strong>10.0 to 8.3</strong> arbitrary units, <strong>about 17% less elapsed time</strong> in this example.</p>
-            </div>
-          </div>
-        </div>
-      </section>
-    </main>
-    <nav id="slide-nav" class="slide-nav" aria-label="Presentation slides" hidden>
-      <ol class="index">
-        <li><a href="#study"><span class="num">01</span> Workload</a></li>
-        <li><a href="#scheduling"><span class="num">02</span> Scheduling</a></li>
-        <li><a href="#result"><span class="num">03</span> Result</a></li>
-      </ol>
-      <div class="advance">
-        <button type="button" id="previous" aria-label="Previous slide">←</button>
-        <button type="button" id="next" aria-label="Next slide">→</button>
+
+    <p class="opening" id="read-study">In my earlier runs, an English persona vector steered Swahili answers more strongly than a Swahili vector steered English answers. Three languages give me 9 source–target pairs to test, and eight give me 64. My original code generated one answer at a time on an A40, taking <strong>5.5–18.7 seconds per response.</strong></p>
+
+    <figure class="comparison" id="scheduling" aria-labelledby="trace-caption">
+      <figcaption id="trace-caption">
+        <span><b>Figure 1.</b> Worker timelines from my E1 proposal schematic.</span>
+        <span class="legend" aria-label="Timeline legend"><span><i class="load" aria-hidden="true"></i>Model load</span><span><i class="work" aria-hidden="true"></i>Compute</span><span><i class="wait" aria-hidden="true"></i>Idle</span></span>
+      </figcaption>
+      <div class="plots" id="read-scheduling">
+        <section aria-labelledby="static-head">
+          <h2 id="static-head">Static SLURM</h2>
+          <img src="figures/static-ranks.png" width="1164" height="470" alt="Four workers on a zero-to-ten time axis. They compute until times 6, 9, 7 and 10 respectively. Rank 1 waits from 6 to 10 while rank 4 finishes.">
+          <p>I gave each GPU a fixed list of prompts. Rank 1 runs out of prompts at time 6 and waits for rank 4 to finish at 10.</p>
+        </section>
+        <section aria-labelledby="mpi-head">
+          <h2 id="mpi-head">Dynamic MPI</h2>
+          <img src="figures/mpi-ranks.png" width="1164" height="470" alt="The same four workers on the same zero-to-ten time axis. They compute until time 8. The illustrated run ends at 8.3.">
+          <p>I used the MPI manager–worker pattern from class. Each free GPU asks rank 0 for its next batch.</p>
+        </section>
       </div>
-    </nav>
-    <details class="notes" id="measurement-notes">
-      <summary>Figure notes &amp; references</summary>
-      <div class="notes-grid">
-        <div>
-          <h2>Where the numbers come from</h2>
-          <dl class="source-notes">
-            <dt>5.5–18.7 seconds</dt><dd>Proposal slide 1 reports the observed time for one response on an A40, at batch size one.</dd>
-            <dt>10.0 and 8.3 arbitrary units</dt><dd>Figure 3 redraws the makespan markers in the E1 schematic on proposal slide 4. The illustrated reduction is (10.0 − 8.3) / 10.0 ≈ 17%. The completed A40 comparison is reported qualitatively.</dd>
-          </dl>
-          <figure class="original">
-            <img src="figures/proposal-e1.png" width="776" height="397" alt="Original E1 schematic from the project proposal, with four static and four dynamic worker timelines.">
-            <figcaption>Original E1 figure from my project proposal, slide 4.</figcaption>
+      <p class="figure-note">In this schematic, the finish moves from 10.0 to 8.3 arbitrary units, about <b>17% less elapsed time</b>.</p>
+    </figure>
+
+    <div id="read-result">
+      <p class="outcome" id="result"><strong>In my A40 runs,</strong> workers spent less time idle and the last response arrived sooner with MPI.</p>
+    </div>
+    <div class="appendix">
+      <details id="measurement-notes">
+        <summary>Experiment notes and references</summary>
+        <div class="notes">
+          <h2>What I timed</h2>
+          <p>The original SLURM logs give 5.5–18.7 seconds for one response at batch size one (proposal, p. 1). In E1 I used variable-length answers and compared per-rank idle time and the elapsed time until the last worker finished. I report the A40 scheduling comparison qualitatively. The 17% in Figure 1 comes from the proposal drawing on p. 4.</p>
+          <details class="original">
+            <summary>Original E1 drawing</summary>
+            <img src="figures/proposal-e1.png" width="776" height="397" alt="Original proposal E1 schematic, showing static and dynamic worker timelines in arbitrary time units.">
+          </details>
+
+          <h2>What rank 0 does</h2>
+          <p>Rank 0 runs on the CPU. It sends a batch of <i>k</i> prompts to a worker that requests work, receives the generated responses, and writes the results. Each GPU can request another batch as soon as it is free.</p>
+          <figure class="protocol">
+            <img src="figures/proposal-mpi.png" width="1017" height="566" alt="The original proposal architecture. The CPU manager controls the task queue and is the only writer. The full pipeline includes generation workers and a separate judge worker.">
+            <figcaption>My original pipeline sketch (proposal, p. 3). The dashed connection leads to the judge worker.</figcaption>
           </figure>
-        </div>
-        <div>
+
           <h2>Related work</h2>
-          <ol class="bibliography">
-            <li><b>Synergy.</b> Mohan et al., OSDI 2022. Resource-sensitive scheduling for DNN training. Slide 10 traces work through a scheduler. I used that convention for the MPI exchange. <a href="https://files.usenix.org/s3fs-public/cdn/osdi22_slides_mohan.pdf#page=10">Talk slides</a> · <a href="https://www.usenix.org/conference/osdi22/presentation/mohan">Paper</a></li>
-            <li><b>Orca.</b> Yu et al., OSDI 2022. Figure 3 shows how requests of different lengths leave holes in a batch. Here the hatched intervals mark idle GPU workers between whole batches. <a href="https://www.usenix.org/system/files/osdi22-yu.pdf#page=5">Paper, Fig. 3</a> · <a href="https://www.usenix.org/conference/osdi22/presentation/yu">Talk video</a></li>
-            <li><b>AlpaServe.</b> Li et al., OSDI 2023. Slides 10–12 keep the same GPU rows visible as model placement changes. I kept each worker on the same row in both schedules. <a href="https://docs.google.com/presentation/d/1rvhyccE5tiEXAM830uYz4qm2IGOJthLi0QCmbw3a0o0/edit?usp=sharing">Talk slides</a> · <a href="https://www.usenix.org/conference/osdi23/presentation/li-zhouhan">Paper</a></li>
-          </ol>
+          <ul class="references">
+            <li><b>Synergy.</b> Mohan et al., OSDI 2022. Slide 10 follows work from the queue to the scheduler. <a href="https://files.usenix.org/s3fs-public/cdn/osdi22_slides_mohan.pdf#page=10">Talk slides</a> · <a href="https://www.usenix.org/conference/osdi22/presentation/mohan">Paper</a></li>
+            <li><b>Orca.</b> Yu et al., OSDI 2022. Figure 3 shows what happens when one request finishes before the rest of a batch. <a href="https://www.usenix.org/system/files/osdi22-yu.pdf#page=5">Paper, Fig. 3</a> · <a href="https://www.usenix.org/conference/osdi22/presentation/yu">Talk video</a></li>
+            <li><b>AlpaServe.</b> Li et al., OSDI 2023. Slides 10–12 keep the same GPU rows in view across placement choices. <a href="https://docs.google.com/presentation/d/1rvhyccE5tiEXAM830uYz4qm2IGOJthLi0QCmbw3a0o0/edit?usp=sharing">Talk slides</a> · <a href="https://www.usenix.org/conference/osdi23/presentation/li-zhouhan">Paper</a></li>
+          </ul>
         </div>
-      </div>
-      <button type="button" id="return-to-slides" hidden>Return to presentation</button>
-    </details>
-    <footer class="colophon"><span>Juann Kim</span><span>CSCI 596 · Fall 2026</span></footer>
-    <p id="announcement" class="sr-only" aria-live="polite" aria-atomic="true"></p>
-  </div>
+      </details>
+    </div>
+  </article>
+</main>
 </body>
 </html>
