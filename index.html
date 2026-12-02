@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#e8e6df">
+  <meta name="description" content="Juann Kim’s CSCI 596 project on how a shared MPI queue changes GPU idle time in cross-lingual steering experiments.">
+  <title>GPU idle time in cross-lingual steering · Juann Kim</title>
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<main class="paper" id="main">
+  <article aria-labelledby="project-title">
+    <header id="study">
+      <h1 id="project-title">GPU idle time in <span class="term">cross-lingual</span> steering</h1>
+      <p class="byline"><a href="https://github.com/USC-BOBBY-KIM">Juann Kim</a><span>University of Southern California</span><span>CSCI 596, Fall 2026</span></p>
+    </header>
+
+    <p class="opening" id="read-study">In my earlier runs, an English persona vector steered Swahili answers more strongly than a Swahili vector steered English answers. Three languages give me 9 source–target pairs to test, and eight give me 64. My original code generated one answer at a time on an A40, taking <strong>5.5–18.7 seconds per response.</strong></p>
+
+    <figure class="comparison" id="scheduling" aria-labelledby="trace-caption">
+      <figcaption id="trace-caption">
+        <span><b>Figure 1.</b> Worker timelines from my E1 proposal schematic.</span>
+        <span class="legend" aria-label="Timeline legend"><span><i class="load" aria-hidden="true"></i>Model load</span><span><i class="work" aria-hidden="true"></i>Compute</span><span><i class="wait" aria-hidden="true"></i>Idle</span></span>
+      </figcaption>
+      <div class="plots" id="read-scheduling">
+        <section aria-labelledby="static-head">
+          <h2 id="static-head">Static SLURM</h2>
+          <img src="figures/static-ranks.png" width="1164" height="470" alt="Four workers on a zero-to-ten time axis. They compute until times 6, 9, 7 and 10 respectively. Rank 1 waits from 6 to 10 while rank 4 finishes.">
+          <p>I gave each GPU a fixed list of prompts. Rank 1 runs out of prompts at time 6 and waits for rank 4 to finish at 10.</p>
+        </section>
+        <section aria-labelledby="mpi-head">
+          <h2 id="mpi-head">Dynamic MPI</h2>
+          <img src="figures/mpi-ranks.png" width="1164" height="470" alt="The same four workers on the same zero-to-ten time axis. They compute until time 8. The illustrated run ends at 8.3.">
+          <p>I used the MPI manager–worker pattern from class. Each free GPU asks rank 0 for its next batch.</p>
+        </section>
+      </div>
+      <p class="figure-note">In this schematic, the finish moves from 10.0 to 8.3 arbitrary units, about <b>17% less elapsed time</b>.</p>
+    </figure>
+
+    <div id="read-result">
+      <p class="outcome" id="result"><strong>In my A40 runs,</strong> workers spent less time idle and the last response arrived sooner with MPI.</p>
+    </div>
+    <div class="appendix">
+      <details id="speaker-script">
+        <summary>One-minute speaker notes</summary>
+        <div class="notes talk-script">
+          <section aria-labelledby="script-1">
+            <h2 id="script-1">Slide 1 · The steering experiment</h2>
+            <p class="cue"><b>0–20 s</b> · Start at the opening paragraph.</p>
+            <p class="speech">Can a steering vector learned in English change how a model answers in Swahili? With eight languages, I have sixty-four pairs to test. I generated one answer at a time. Some took under six seconds. Others took nearly nineteen.</p>
+          </section>
+          <section aria-labelledby="script-2">
+            <h2 id="script-2">Slide 2 · From fixed lists to MPI</h2>
+            <p class="cue"><b>20–43 s</b> · Point to rank 1 on the left, then the same row on the right.</p>
+            <p class="speech">Look at rank one on the left. With SLURM, each GPU got a fixed list. This one finished early while rank four kept working. I used the MPI manager–worker pattern we learned in class. Now a free GPU asks rank zero for another batch.</p>
+          </section>
+          <section aria-labelledby="script-3">
+            <h2 id="script-3">Slide 3 · The last answer</h2>
+            <p class="cue"><b>43–60 s</b> · Point to the 8.3 finish line, then the A40 result below.</p>
+            <p class="speech">In my proposal sketch, the run takes eight point three time units, down from ten. That’s about seventeen percent less time. In my A40 runs, the GPUs waited less and the last answer came back sooner.</p>
+          </section>
+        </div>
+      </details>
+      <details id="measurement-notes">
+        <summary>Experiment notes and references</summary>
+        <div class="notes">
+          <h2>What I timed</h2>
+          <p>The original SLURM logs give 5.5–18.7 seconds for one response at batch size one (proposal, p. 1). In E1 I used variable-length answers and compared per-rank idle time and the elapsed time until the last worker finished. I report the A40 scheduling comparison qualitatively. The 17% in Figure 1 comes from the proposal drawing on p. 4.</p>
+          <details class="original">
+            <summary>Original E1 drawing</summary>
+            <img src="figures/proposal-e1.png" width="776" height="397" alt="Original proposal E1 schematic, showing static and dynamic worker timelines in arbitrary time units.">
+          </details>
+
+          <h2>What rank 0 does</h2>
+          <p>Rank 0 runs on the CPU. It sends a batch of <i>k</i> prompts to a worker that requests work, receives the generated responses, and writes the results. Each GPU can request another batch as soon as it is free.</p>
+          <figure class="protocol">
+            <img src="figures/proposal-mpi.png" width="1017" height="566" alt="The original proposal architecture. The CPU manager controls the task queue and is the only writer. The full pipeline includes generation workers and a separate judge worker.">
+            <figcaption>My original pipeline sketch (proposal, p. 3). The dashed connection leads to the judge worker.</figcaption>
+          </figure>
+
+          <h2>Related work</h2>
+          <ul class="references">
+            <li><b>Synergy.</b> Mohan et al., OSDI 2022. Slide 10 follows work from the queue to the scheduler. <a href="https://files.usenix.org/s3fs-public/cdn/osdi22_slides_mohan.pdf#page=10">Talk slides</a> · <a href="https://www.usenix.org/conference/osdi22/presentation/mohan">Paper</a></li>
+            <li><b>Orca.</b> Yu et al., OSDI 2022. Figure 3 shows what happens when one request finishes before the rest of a batch. <a href="https://www.usenix.org/system/files/osdi22-yu.pdf#page=5">Paper, Fig. 3</a> · <a href="https://www.usenix.org/conference/osdi22/presentation/yu">Talk video</a></li>
+            <li><b>AlpaServe.</b> Li et al., OSDI 2023. Slides 10–12 keep the same GPU rows in view across placement choices. <a href="https://docs.google.com/presentation/d/1rvhyccE5tiEXAM830uYz4qm2IGOJthLi0QCmbw3a0o0/edit?usp=sharing">Talk slides</a> · <a href="https://www.usenix.org/conference/osdi23/presentation/li-zhouhan">Paper</a></li>
+          </ul>
+        </div>
+      </details>
+    </div>
+  </article>
+</main>
+</body>
+</html>
